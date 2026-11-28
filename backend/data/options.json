@@ -1,0 +1,18 @@
+{
+  "verify_lender": {
+    "title": "ตรวจสอบผู้ให้กู้ก่อนโอนเงิน",
+    "description": "ขอชื่อนิติบุคคลและประเภทสินเชื่อ แล้วตรวจสอบกับหน่วยงานกำกับ ติดต่อผู้ให้กู้ผ่านช่องทางทางการเพื่อยืนยันข้อเสนอ",
+    "source_url": "https://app.bot.or.th/BOTLicenseCheck/License/Search?query=8",
+    "pico_register_url": "https://www.1359.go.th/picodoc/index.html"
+  },
+  "regulated_alternatives": {
+    "title": "ดูทางเลือกสินเชื่อภายใต้การกำกับ",
+    "description": "ดูรายชื่อแอปสินเชื่อจากธนาคารแห่งประเทศไทย แล้วเปรียบเทียบยอดชำระรวม ค่าธรรมเนียม และเงื่อนไขก่อนสมัคร",
+    "source_url": "https://www.bot.or.th/th/license-loan.html"
+  },
+  "repayment_help": {
+    "title": "ขอความช่วยเหลือเรื่องการผ่อนชำระ",
+    "description": "หากเริ่มผ่อนไม่ไหว ลองติดต่อเจ้าหนี้เพื่อขอปรับแผนชำระ หรือดูช่องทางช่วยเหลือของธนาคารแห่งประเทศไทย",
+    "source_url": "https://www.bot.or.th/th/debtsolution.html"
+  }
+}
