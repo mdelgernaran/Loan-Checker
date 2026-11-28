@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import tempfile
+from decimal import Decimal
 from pathlib import Path
 from typing import Any
 from xml.etree.ElementTree import ParseError
@@ -16,6 +17,7 @@ from statementextractor import extract_statement
 from backend.calculator import calculate_loan
 from backend.contract_input import to_loan_input
 from backend.ocr import IMAGE_SUFFIXES
+from backend.risk_review import review_reasons
 
 app = FastAPI(title="Loan Checker API")
 
@@ -36,11 +38,21 @@ async def analyze_contract(file: UploadFile = File(...)) -> dict[str, Any]:
         else:
             extracted = await run_in_threadpool(extract_contract_image, temporary_path)
         loan = to_loan_input(extracted)
-        result = calculate_loan(loan).model_dump(mode="json")
+        calculation = calculate_loan(loan)
+        result = calculation.model_dump(mode="json")
         if loan.repayment_schedule and loan.repayment_schedule.complete:
             result["scheduled_repayment_baht"] = extracted["total_repayment_baht"]
         if extracted.get("stated_repayment_baht") is not None:
             result["stated_repayment_baht"] = extracted["stated_repayment_baht"]
+        if calculation.verdict is None:
+            repayment = calculation.total_repayment_baht
+            if repayment is None:
+                extracted_repayment = result.get("scheduled_repayment_baht", result.get("stated_repayment_baht"))
+                if extracted_repayment is not None:
+                    repayment = Decimal(str(extracted_repayment))
+            result["verdict"] = "amber"
+            result["review_required"] = True
+            result["reasons"] = review_reasons(loan, calculation, repayment)
         return result
     except RuntimeError as error:
         raise HTTPException(status_code=503, detail="Contract image OCR is unavailable") from error

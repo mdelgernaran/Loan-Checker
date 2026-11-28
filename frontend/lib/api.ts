@@ -6,6 +6,7 @@ export type Analysis = {
   stated_repayment_baht?: number | null;
   effective_annual_rate_percent: number | null;
   verdict: 'red' | 'amber' | 'green' | null;
+  review_required?: boolean;
   warnings?: LocalizedText[];
   reasons?: LocalizedText[];
   safer_options?: LocalizedText[];
@@ -32,6 +33,7 @@ async function requestAnalysis(url: string, init?: RequestInit): Promise<Analysi
     stated_repayment_baht: decimal(data.stated_repayment_baht ?? null),
     effective_annual_rate_percent: decimal(data.effective_annual_rate_percent),
     verdict: data.verdict,
+    review_required: data.review_required === true,
     reasons: data.reasons,
     safer_options: data.safer_options,
     warnings: data.warnings,

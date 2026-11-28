@@ -31,8 +31,8 @@ export default function LoanResults({ result, language }: { result: Analysis; la
           <div className="verdict-header">
             <span className="verdict-symbol" aria-hidden="true">{verdictSymbols[result.verdict]}</span>
             <div>
-              <h3 id="verdict">{copy[result.verdict]}</h3>
-              <p>{copy.verdictSummary[result.verdict]}</p>
+              <h3 id="verdict">{result.review_required ? copy.reviewRequired : copy[result.verdict]}</h3>
+              <p>{result.review_required ? copy.reviewRequiredSummary : copy.verdictSummary[result.verdict]}</p>
             </div>
           </div>
           <div className="verdict-explanation">
@@ -51,7 +51,7 @@ export default function LoanResults({ result, language }: { result: Analysis; la
       <p>{copy.rate} {result.effective_annual_rate_percent === null
         ? copy.notAvailable : percent.format(result.effective_annual_rate_percent / 100)}</p>
       {notes.length > 0 && (
-        <details>
+        <details open={result.review_required || result.verdict === null}>
           <summary>{copy.analysisNotes}</summary>
           <ul>{notes.map((item, index) => <li key={index}>{translated(item, language)}</li>)}</ul>
         </details>
