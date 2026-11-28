@@ -12,16 +12,16 @@ export default function HomePage() {
   const copy = labels[language];
 
   const { statement } = useProfile();
-  const dashboard = statement
-    ? { ...sampleDashboard, bankBalanceBaht: statement.details.closing_balance_baht }
-    : sampleDashboard;
+  const balance = statement?.details.closing_balance_baht;
+  const balanceDate = statement?.details.balance_as_of;
+  const dashboard = statement ? { ...sampleDashboard, bankBalanceBaht: balance ?? null } : sampleDashboard;
 
   return (
     <>
       <h1>{copy.pageTitle}</h1>
       <p>{statement ? copy.sampleLoans : copy.sampleDashboard}</p>
-      {statement && (
-        <p>{statement.sample ? copy.sampleBalanceAsOf : copy.balanceAsOf} {formatStatementDate(statement.details.balance_as_of, language)}</p>
+      {statement && balanceDate && (
+        <p>{statement.sample ? copy.sampleBalanceAsOf : copy.balanceAsOf} {formatStatementDate(balanceDate, language)}</p>
       )}
       <LoanDashboard data={dashboard} language={language} fromStatement={Boolean(statement)} />
       <Link className="primary-link" href="/scan">{copy.openScan}</Link>

@@ -3,13 +3,12 @@
 import Link from 'next/link';
 import { useLanguage, useProfile } from '../../components/AppShell';
 import { labels } from '../../lib/i18n';
-import { formatStatementDate } from '../../lib/profile';
+import StatementDetails from '../../components/StatementDetails';
 
 export default function ProfilePage() {
   const language = useLanguage();
   const copy = labels[language];
   const { name, setName, statement, setStatement } = useProfile();
-  const currency = new Intl.NumberFormat(language, { style: 'currency', currency: 'THB' });
 
   return (
     <>
@@ -21,15 +20,11 @@ export default function ProfilePage() {
           onChange={event => setName(event.currentTarget.value)} />
       </label>
       <section className="dashboard-card statement-preview" aria-labelledby="profile-balance">
-        <h2 id="profile-balance">{copy.statementBalance}</h2>
+        <h2 id="profile-balance">{copy.statementDetails}</h2>
         {statement ? (
           <>
             {statement.sample && <p>{copy.sampleStatement}</p>}
-            <dl className="dashboard-amounts">
-              <div><dt>{copy.statementBalance}</dt><dd>{currency.format(statement.details.closing_balance_baht)}</dd></div>
-              <div><dt>{copy.statementDate}</dt><dd>{formatStatementDate(statement.details.balance_as_of, language)}</dd></div>
-              {statement.details.bank_name && <div><dt>{copy.bankName}</dt><dd>{statement.details.bank_name}</dd></div>}
-            </dl>
+            <StatementDetails statement={statement.details} language={language} />
             <button type="button" onClick={() => setStatement(undefined)}>{copy.clearStatement}</button>
           </>
         ) : <p>{copy.noStatement}</p>}

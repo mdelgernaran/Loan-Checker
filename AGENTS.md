@@ -35,7 +35,7 @@ The brief's demo window is 11:30–17:30. Agree on the response schema first so 
 - `frontend/components/LoanChecker.tsx` handles file selection, language selection, loading, and errors. `LoanResults.tsx` renders the result for both demo and live analysis.
 - `frontend/lib/api.ts` defines and validates the API response. `frontend/lib/i18n.ts` holds UI copy. Update both languages when changing user-facing labels or messages.
 - `frontend/public/demo/` contains a fictional contract image and a saved response. **Try a sample** must work without FastAPI.
-- `backend/` is reserved for the Python FastAPI service. The route, extraction, calculation, models, and options modules are currently placeholders. FastAPI will own document extraction, loan calculations, risk rules, and any provider credentials.
+- `backend/` contains the FastAPI service and calculator. The existing extractors at the repository root read DOCX loan contracts and bank statement images or text.
 
 ## Run and verify
 
@@ -51,7 +51,6 @@ Open http://localhost:3000. For frontend changes, run `npm run build` from `fron
 
 ## FastAPI integration
 
-- Live uploads send a multipart `file` field to `POST /api/analyze`.
-- Required response fields are `total_repayment_baht` and `effective_annual_rate_percent` as numbers, and `verdict` as `red`, `amber`, or `green`. The rate is expressed in percentage points, so `42.58` displays as `42.58%`.
-- Optional `reasons` and `safer_options` are arrays of strings or localized entries with `en` and optional `th`. Coordinate response changes across the backend, `frontend/lib/api.ts`, and the sample JSON.
-- For a separate FastAPI origin, copy `frontend/.env.example` to `frontend/.env.local`, set `NEXT_PUBLIC_API_BASE_URL`, restart Next.js, and configure FastAPI CORS for the frontend origin. The frontend uses its own origin when the variable is unset. Keep secrets on the backend.
+See `frontend/README.md` for the local two-server setup and supported uploads. The Next.js server forwards multipart requests to `POST /api/analyze` for DOCX contracts and `POST /api/analyze-statement` for statement images or text. Keep credentials on the backend.
+
+Loan responses may contain decimal strings or null values for amounts and effective annual rates, and null for an unassessed verdict. Rates are percentage points. Statement responses currently contain income and spending totals. Keep the frontend balance unavailable if the statement response cannot establish a dated closing balance.

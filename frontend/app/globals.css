@@ -188,3 +188,8 @@ a { color: #1e40af; }
   border: 1px solid #64748b;
   border-radius: .6rem;
 }
+
+.verdict-card[data-level="unassessed"] {
+  --verdict-color: #475569;
+  --verdict-background: #f1f5f9;
+}

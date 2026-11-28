@@ -5,12 +5,15 @@ from __future__ import annotations
 import tempfile
 from pathlib import Path
 from typing import Any
+from xml.etree.ElementTree import ParseError
+from zipfile import BadZipFile
 
 from fastapi import FastAPI, File, HTTPException, UploadFile
 
 from contractextracter import extract_contract
 from statementextractor import extract_statement
 from backend.calculator import calculate_loan
+from backend.contract_input import to_loan_input
 
 app = FastAPI(title="Loan Checker API")
 
@@ -27,8 +30,13 @@ async def analyze_contract(file: UploadFile = File(...)) -> dict[str, Any]:
         with tempfile.NamedTemporaryFile(suffix=suffix, delete=False) as temporary:
             temporary.write(await file.read())
             temporary_path = Path(temporary.name)
-        return calculate_loan(extract_contract(temporary_path))
-    except (ValueError, KeyError, OSError, UnicodeError) as error:
+        extracted = extract_contract(temporary_path)
+        loan = to_loan_input(extracted)
+        result = calculate_loan(loan).model_dump(mode="json")
+        if loan.repayment_schedule and loan.repayment_schedule.complete:
+            result["scheduled_repayment_baht"] = extracted["total_repayment_baht"]
+        return result
+    except (ValueError, KeyError, OSError, BadZipFile, ParseError) as error:
         raise HTTPException(status_code=422, detail=f"Could not extract contract: {error}") from error
     finally:
         if "temporary_path" in locals():

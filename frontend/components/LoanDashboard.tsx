@@ -6,7 +6,8 @@ export default function LoanDashboard({ data, language, fromStatement = false }:
   const copy = labels[language];
   const currency = new Intl.NumberFormat(language, { style: 'currency', currency: 'THB' });
   const repayment = data.activeLoans.reduce((sum, loan) => sum + loan.nextMonthRepaymentBaht, 0);
-  const share = data.bankBalanceBaht > 0 ? repayment / data.bankBalanceBaht : null;
+  const balance = data.bankBalanceBaht;
+  const share = balance !== null && balance > 0 ? repayment / balance : null;
   const percent = new Intl.NumberFormat(language, { style: 'percent', maximumFractionDigits: 1 });
   const ringFill = share === null ? 0 : Math.min(share, 1);
 
@@ -24,9 +25,9 @@ export default function LoanDashboard({ data, language, fromStatement = false }:
         )}
         <dl className="dashboard-amounts">
           <div><dt>{copy.nextMonthDue}</dt><dd>{currency.format(repayment)}</dd></div>
-          <div><dt>{fromStatement ? copy.statementBalance : copy.bankBalance}</dt><dd>{currency.format(data.bankBalanceBaht)}</dd></div>
-          {repayment > 0 && repayment > data.bankBalanceBaht && (
-            <div><dt>{copy.repaymentShortfall}</dt><dd>{currency.format(repayment - data.bankBalanceBaht)}</dd></div>
+          <div><dt>{fromStatement ? copy.statementBalance : copy.bankBalance}</dt><dd>{balance === null ? copy.notAvailable : currency.format(balance)}</dd></div>
+          {repayment > 0 && balance !== null && repayment > balance && (
+            <div><dt>{copy.repaymentShortfall}</dt><dd>{currency.format(repayment - balance)}</dd></div>
           )}
         </dl>
       </section>

@@ -8,7 +8,7 @@ export type ActiveLoan = {
 };
 
 export type LoanDashboard = {
-  bankBalanceBaht: number;
+  bankBalanceBaht: number | null;
   activeLoans: ActiveLoan[];
 };
 

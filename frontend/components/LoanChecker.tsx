@@ -9,14 +9,13 @@ import LoanResults from './LoanResults';
 export default function LoanChecker() {
   const language = useLanguage();
   const [file, setFile] = useState<File>();
-  const cameraInput = useRef<HTMLInputElement>(null);
-  const photoInput = useRef<HTMLInputElement>(null);
+  const contractInput = useRef<HTMLInputElement>(null);
   const [result, setResult] = useState<Analysis>();
   const [status, setStatus] = useState<'loading' | 'error' | 'unavailable' | 'sampleLoaded'>();
   const copy = labels[language];
   const loading = status === 'loading';
 
-  function selectPhoto(event: ChangeEvent<HTMLInputElement>) {
+  function selectContract(event: ChangeEvent<HTMLInputElement>) {
     const selected = event.currentTarget.files?.[0];
     event.currentTarget.value = '';
     if (selected && selected.size > 0) {
@@ -50,19 +49,13 @@ export default function LoanChecker() {
     <>
       <h1>{copy.title}</h1>
       <form onSubmit={handleSubmit}>
-        <p className="photo-help">{copy.photo}</p>
-        <input ref={cameraInput} type="file" accept="image/*" capture="environment" onChange={selectPhoto} disabled={loading} hidden />
-        <input ref={photoInput} type="file" accept="image/*" onChange={selectPhoto} disabled={loading} hidden />
-        <div className="photo-actions">
-          <button type="button" disabled={loading} onClick={() => cameraInput.current?.click()}>
-            {copy.takePhoto}
-          </button>
-          <button type="button" disabled={loading} onClick={() => photoInput.current?.click()}>
-            {copy.choosePhoto}
-          </button>
-        </div>
+        <p className="photo-help">{copy.contractHelp}</p>
+        <input ref={contractInput} type="file" accept=".docx" onChange={selectContract} disabled={loading} hidden />
+        <button type="button" disabled={loading} onClick={() => contractInput.current?.click()}>
+          {copy.chooseContract}
+        </button>
         <p className="file-status" role="status">
-          {file ? <>{copy.selectedPhoto} <bdi>{file.name}</bdi></> : copy.noPhoto}
+          {file ? <>{copy.selectedFile} <bdi>{file.name}</bdi></> : copy.noFile}
         </p>
         <button type="submit" disabled={!file || loading}>{copy.analyze}</button>
         <button type="button" disabled={loading} onClick={() => void showAnalysis(loadSample, true)}>

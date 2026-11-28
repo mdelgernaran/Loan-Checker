@@ -1,9 +1,11 @@
 export type LocalizedText = string | { en: string; th?: string };
 
 export type Analysis = {
-  total_repayment_baht: number;
-  effective_annual_rate_percent: number;
-  verdict: 'red' | 'amber' | 'green';
+  total_repayment_baht: number | null;
+  scheduled_repayment_baht?: number | null;
+  effective_annual_rate_percent: number | null;
+  verdict: 'red' | 'amber' | 'green' | null;
+  warnings?: LocalizedText[];
   reasons?: LocalizedText[];
   safer_options?: LocalizedText[];
 };
@@ -18,14 +20,31 @@ async function requestAnalysis(url: string, init?: RequestInit): Promise<Analysi
   const response = await fetch(url, init);
   if (!response.ok) throw new ApiError(response.status);
 
-  const data: Analysis | null = await response.json();
-  if (!data || !Number.isFinite(data.total_repayment_baht) ||
-      !Number.isFinite(data.effective_annual_rate_percent) ||
-      !['red', 'amber', 'green'].includes(data.verdict) ||
-      !validList(data.reasons) || !validList(data.safer_options)) {
+  const data = await response.json();
+  if (!data || (data.verdict !== null && !['red', 'amber', 'green'].includes(data.verdict)) ||
+      !validList(data.reasons) || !validList(data.safer_options) || !validList(data.warnings)) {
     throw new Error('Unexpected analysis response');
   }
-  return data;
+  return {
+    total_repayment_baht: decimal(data.total_repayment_baht),
+    scheduled_repayment_baht: decimal(data.scheduled_repayment_baht ?? null),
+    effective_annual_rate_percent: decimal(data.effective_annual_rate_percent),
+    verdict: data.verdict,
+    reasons: data.reasons,
+    safer_options: data.safer_options,
+    warnings: data.warnings,
+  };
+}
+
+function decimal(value: unknown): number | null {
+  if (value === null) return null;
+  const number = typeof value === 'string' && /^-?\d+(?:\.\d+)?$/.test(value)
+    ? Number(value)
+    : value;
+  if (typeof number !== 'number' || !Number.isFinite(number)) {
+    throw new Error('Unexpected decimal value');
+  }
+  return number;
 }
 
 function validList(value: unknown): boolean {
@@ -36,10 +55,9 @@ function validList(value: unknown): boolean {
 }
 
 export function analyzeContract(file: File) {
-  const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/+$/, '') ?? '';
   const body = new FormData();
   body.append('file', file);
-  return requestAnalysis(`${baseUrl}/api/analyze`, { method: 'POST', body });
+  return requestAnalysis('/api/analyze', { method: 'POST', body });
 }
 
 export function loadSample() {
@@ -47,29 +65,41 @@ export function loadSample() {
 }
 
 export type BankStatement = {
-  closing_balance_baht: number;
-  balance_as_of: string;
+  closing_balance_baht?: number;
+  balance_as_of?: string;
+  total_income_baht?: number;
+  total_spending_baht?: number;
+  net_change_baht?: number;
+  transactions_found?: number;
   bank_name?: string;
   account_holder?: string;
 };
 
 export async function analyzeBankStatement(file: File): Promise<BankStatement> {
-  const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/+$/, '') ?? '';
   const body = new FormData();
   body.append('file', file);
-  const response = await fetch(`${baseUrl}/api/bank-statements/analyze`, { method: 'POST', body });
+  const response = await fetch('/api/analyze-statement', { method: 'POST', body });
   if (!response.ok) throw new ApiError(response.status);
 
   const data: BankStatement | null = await response.json();
-  if (!data || !Number.isFinite(data.closing_balance_baht) ||
-      typeof data.balance_as_of !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(data.balance_as_of) ||
-      !validStatementDate(data.balance_as_of) ||
-      (data.bank_name !== undefined && typeof data.bank_name !== 'string') ||
-      (data.account_holder !== undefined && typeof data.account_holder !== 'string')) {
+  if (!data || ![data.total_income_baht, data.total_spending_baht, data.net_change_baht]
+      .every(Number.isFinite) || !Number.isSafeInteger(data.transactions_found) ||
+      (data.transactions_found ?? -1) < 0) {
     throw new Error('Unexpected bank statement response');
   }
-  const { closing_balance_baht, balance_as_of, bank_name, account_holder } = data;
-  return { closing_balance_baht, balance_as_of, bank_name, account_holder };
+
+  const { total_income_baht, total_spending_baht, net_change_baht, transactions_found } = data;
+  const statement: BankStatement = {
+    total_income_baht, total_spending_baht, net_change_baht, transactions_found,
+  };
+  if (typeof data.closing_balance_baht === 'number' && Number.isFinite(data.closing_balance_baht) &&
+      typeof data.balance_as_of === 'string' && validStatementDate(data.balance_as_of)) {
+    statement.closing_balance_baht = data.closing_balance_baht;
+    statement.balance_as_of = data.balance_as_of;
+  }
+  if (typeof data.bank_name === 'string') statement.bank_name = data.bank_name;
+  if (typeof data.account_holder === 'string') statement.account_holder = data.account_holder;
+  return statement;
 }
 
 function validStatementDate(value: string) {
