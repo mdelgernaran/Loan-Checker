@@ -1,0 +1,17 @@
+{
+  "total_repayment_baht": 12000,
+  "effective_annual_rate_percent": 42.58,
+  "verdict": "amber",
+  "reasons": [
+    {
+      "en": "This fictional offer charges ฿2,000 on a ฿10,000 loan repaid after six months.",
+      "th": "ตัวอย่างสมมตินี้คิดค่าใช้จ่าย 2,000 บาท สำหรับเงินกู้ 10,000 บาทที่ชำระคืนเมื่อครบหกเดือน"
+    }
+  ],
+  "safer_options": [
+    {
+      "en": "Ask for the full repayment amount in writing before comparing offers.",
+      "th": "ขอข้อมูลยอดชำระคืนทั้งหมดเป็นลายลักษณ์อักษรก่อนเปรียบเทียบข้อเสนอ"
+    }
+  ]
+}
