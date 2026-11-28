@@ -2,7 +2,7 @@ import type { CSSProperties } from 'react';
 import type { LoanDashboard as DashboardData } from '../lib/dashboard';
 import { labels, type Language } from '../lib/i18n';
 
-export default function LoanDashboard({ data, language }: { data: DashboardData; language: Language }) {
+export default function LoanDashboard({ data, language, fromStatement = false }: { data: DashboardData; language: Language; fromStatement?: boolean }) {
   const copy = labels[language];
   const currency = new Intl.NumberFormat(language, { style: 'currency', currency: 'THB' });
   const repayment = data.activeLoans.reduce((sum, loan) => sum + loan.nextMonthRepaymentBaht, 0);
@@ -24,7 +24,7 @@ export default function LoanDashboard({ data, language }: { data: DashboardData;
         )}
         <dl className="dashboard-amounts">
           <div><dt>{copy.nextMonthDue}</dt><dd>{currency.format(repayment)}</dd></div>
-          <div><dt>{copy.bankBalance}</dt><dd>{currency.format(data.bankBalanceBaht)}</dd></div>
+          <div><dt>{fromStatement ? copy.statementBalance : copy.bankBalance}</dt><dd>{currency.format(data.bankBalanceBaht)}</dd></div>
           {repayment > 0 && repayment > data.bankBalanceBaht && (
             <div><dt>{copy.repaymentShortfall}</dt><dd>{currency.format(repayment - data.bankBalanceBaht)}</dd></div>
           )}
