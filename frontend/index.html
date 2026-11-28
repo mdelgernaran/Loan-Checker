@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="th">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Loan Checker</title>
+    <style>
+      :root { font: 100%/1.6 system-ui, sans-serif; color: #142b27; background: #eef5f2; }
+      body { margin: 0; }
+      main { max-width: 34rem; margin: auto; padding: 2rem 1rem; }
+      h1, h2, p { margin: 0 0 0.65rem; }
+      h1 { font-size: clamp(2rem, 8vw, 3rem); }
+      h2 { font-size: 1.25rem; }
+      button { background: #145749; color: white; border: 0; border-radius: 0.65rem;
+        padding: 0.75rem 1.25rem; font: inherit; cursor: pointer; }
+      button:disabled { opacity: 0.65; }
+      section, article { background: white; border-radius: 1rem; padding: 1rem; margin-top: 1rem; }
+      article { border: 1px solid #d8e6e0; }
+      #total { font-size: clamp(1.8rem, 7vw, 2.6rem); font-weight: 700; }
+      a { color: #145749; }
+    </style>
+    <script src="/main.js" defer></script>
+  </head>
+  <body>
+    <main>
+      <h1>Loan Checker</h1>
+      <p>ดูยอดชำระรวมและวิธีตรวจสอบผู้ให้กู้จากข้อเสนอสินเชื่อจำลอง</p>
+      <button id="sample" type="button">ลองตัวอย่าง</button>
+      <p id="status" role="status"></p>
+      <section id="result" aria-labelledby="result-title" hidden>
+        <h2 id="result-title">ยอดชำระรวม</h2>
+        <p id="total"></p>
+        <p id="terms"></p>
+        <p id="verdict"></p>
+        <p id="lender"></p>
+        <ul id="flags"></ul>
+        <h2>ทางเลือกถัดไป</h2>
+        <div id="options"></div>
+      </section>
+    </main>
+  </body>
+</html>
