@@ -28,7 +28,7 @@ button[type="submit"], button[aria-pressed="true"] {
   background: #1e40af;
   color: #fff;
 }
-button:disabled { opacity: .65; cursor: wait; }
+button:disabled { opacity: .65; cursor: default; }
 #results { padding: 1rem; border-radius: .75rem; background: #eff6ff; }
 #total { font-size: 2.5rem; font-weight: 700; margin: 0; }
 #verdict { font-weight: 700; }
@@ -38,3 +38,11 @@ button:disabled { opacity: .65; cursor: wait; }
 
 a { color: #1e40af; }
 #results { margin-top: 1rem; }
+
+.photo-help, .file-status { margin: 0; }
+.file-status { overflow-wrap: anywhere; }
+.photo-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .5rem;
+}
