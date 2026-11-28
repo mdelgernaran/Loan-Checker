@@ -31,7 +31,7 @@ def _straighten(image: "PillowImage") -> "PillowImage":
     return image
 
 
-def read_image_text(path: str | Path, *, config: str = "", enhance: bool = False) -> str:
+def read_image_text(path: str | Path, *, config: str = "", enhance: bool = False, orientation_confidence: float = 5) -> str:
     try:
         import pytesseract
         from PIL import Image, ImageFilter, ImageOps
@@ -49,7 +49,7 @@ def read_image_text(path: str | Path, *, config: str = "", enhance: bool = False
                 except pytesseract.TesseractError:
                     orientation = {}
                 rotation = orientation.get("rotate")
-                if rotation in (90, 180, 270) and orientation.get("orientation_conf", 0) >= 5:
+                if rotation in (90, 180, 270) and orientation.get("orientation_conf", 0) >= orientation_confidence:
                     image = image.rotate(-rotation, expand=True)
                 image = ImageOps.autocontrast(ImageOps.grayscale(image), cutoff=1)
                 image = _straighten(image)
