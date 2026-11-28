@@ -1,12 +1,13 @@
 'use client';
 
-import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
+import { useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import { analyzeContract, ApiError, loadSample, type Analysis } from '../lib/api';
-import { labels, type Language } from '../lib/i18n';
+import { labels } from '../lib/i18n';
+import { useLanguage } from './AppShell';
 import LoanResults from './LoanResults';
 
 export default function LoanChecker() {
-  const [language, setLanguage] = useState<Language>('en');
+  const language = useLanguage();
   const [file, setFile] = useState<File>();
   const cameraInput = useRef<HTMLInputElement>(null);
   const photoInput = useRef<HTMLInputElement>(null);
@@ -14,11 +15,6 @@ export default function LoanChecker() {
   const [status, setStatus] = useState<'loading' | 'error' | 'unavailable' | 'sampleLoaded'>();
   const copy = labels[language];
   const loading = status === 'loading';
-
-  useEffect(() => {
-    document.documentElement.lang = language;
-    document.title = copy.pageTitle;
-  }, [language, copy.pageTitle]);
 
   function selectPhoto(event: ChangeEvent<HTMLInputElement>) {
     const selected = event.currentTarget.files?.[0];
@@ -51,15 +47,7 @@ export default function LoanChecker() {
   }
 
   return (
-    <main lang={language}>
-      <nav aria-label={copy.language}>
-        <button type="button" lang="en" aria-pressed={language === 'en'} onClick={() => setLanguage('en')}>
-          English
-        </button>
-        <button type="button" lang="th" aria-pressed={language === 'th'} onClick={() => setLanguage('th')}>
-          ไทย
-        </button>
-      </nav>
+    <>
       <h1>{copy.title}</h1>
       <form onSubmit={handleSubmit}>
         <p className="photo-help">{copy.photo}</p>
@@ -84,6 +72,6 @@ export default function LoanChecker() {
       <p role="status">{status && copy[status]}</p>
       {status === 'sampleLoaded' && <a href="/demo/sample-contract.jpg">{copy.viewSample}</a>}
       {result && <LoanResults result={result} language={language} />}
-    </main>
+    </>
   );
 }

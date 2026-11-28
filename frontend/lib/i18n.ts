@@ -1,5 +1,13 @@
 export const labels = {
   en: {
+    navigation: 'Main navigation', home: 'Home', scan: 'Scan',
+    sampleDashboard: 'Example loans and bank balance',
+    nextMonthRepayment: 'Next month’s repayments', ofBankBalance: 'of your bank balance',
+    nextMonthDue: 'Due next month', bankBalance: 'Current bank balance',
+    repaymentShortfall: 'Repayment shortfall',
+    activeLoans: 'Current loans', noActiveLoans: 'No current loans.',
+    outstanding: 'Outstanding balance',
+    openScan: 'Scan or upload a loan document',
     language: 'Language', viewSample: 'View sample contract',
     unavailable: 'Live analysis is unavailable. You can still try a sample.',
     title: 'Check your loan', pageTitle: 'Loan Checker',
@@ -16,6 +24,14 @@ export const labels = {
     red: 'High risk', amber: 'Review carefully', green: 'Lower risk',
   },
   th: {
+    navigation: 'เมนูหลัก', home: 'หน้าหลัก', scan: 'สแกน',
+    sampleDashboard: 'ตัวอย่างข้อมูลเงินกู้และยอดเงินในบัญชี',
+    nextMonthRepayment: 'ยอดชำระคืนเดือนหน้า', ofBankBalance: 'ของยอดเงินในบัญชี',
+    nextMonthDue: 'ครบกำหนดชำระเดือนหน้า', bankBalance: 'ยอดเงินในบัญชีปัจจุบัน',
+    repaymentShortfall: 'ยอดเงินที่ขาดสำหรับชำระคืน',
+    activeLoans: 'เงินกู้ปัจจุบัน', noActiveLoans: 'ไม่มีเงินกู้ปัจจุบัน',
+    outstanding: 'ยอดหนี้คงเหลือ',
+    openScan: 'สแกนหรืออัปโหลดเอกสารเงินกู้',
     language: 'ภาษา', viewSample: 'ดูสัญญาตัวอย่าง',
     unavailable: 'ยังไม่สามารถตรวจสอบสัญญาได้ คุณยังสามารถลองดูตัวอย่างได้',
     title: 'ตรวจสอบเงินกู้', pageTitle: 'ตรวจสอบเงินกู้',

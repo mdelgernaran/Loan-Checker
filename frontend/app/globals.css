@@ -5,14 +5,17 @@ body {
   color: #14233d;
   font: 1rem/1.5 system-ui, sans-serif;
 }
-main {
+.app-shell {
+  --nav-height: 4.25rem;
+  --page-padding: clamp(1rem, 5vw, 2rem);
   max-width: 34rem;
   min-height: 100vh;
   margin: auto;
-  padding: clamp(1rem, 5vw, 2rem);
+  padding: max(var(--page-padding), env(safe-area-inset-top)) var(--page-padding)
+    calc(var(--page-padding) + var(--nav-height) + env(safe-area-inset-bottom));
   background: #fff;
 }
-nav { display: flex; gap: .5rem; justify-content: flex-end; }
+.language-controls { display: flex; gap: .5rem; justify-content: flex-end; }
 form { display: grid; gap: .75rem; }
 button, input { min-height: 48px; font: inherit; }
 input { max-width: 100%; }
@@ -45,4 +48,99 @@ a { color: #1e40af; }
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: .5rem;
+}
+
+.primary-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  padding: .5rem 1rem;
+  border-radius: .6rem;
+  background: #1e40af;
+  color: #fff;
+  text-decoration: none;
+}
+.bottom-nav {
+  position: fixed;
+  z-index: 1;
+  inset: auto 0 0;
+  width: min(100%, 34rem);
+  margin-inline: auto;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  padding-bottom: env(safe-area-inset-bottom);
+  border-top: 1px solid #d6e2f4;
+  background: #fff;
+}
+.bottom-nav a {
+  min-height: var(--nav-height);
+  display: flex;
+  flex-direction: column;
+  gap: .15rem;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+}
+.bottom-nav a[aria-current="page"] {
+  background: #eff6ff;
+  font-weight: 700;
+}
+.bottom-nav a:focus-visible {
+  outline-offset: -3px;
+}
+.bottom-nav svg {
+  width: 1.5rem;
+  height: 1.5rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.loan-dashboard { margin-block: 1.25rem; }
+.dashboard-card {
+  padding: 1rem;
+  border: 1px solid #d6e2f4;
+  border-radius: .75rem;
+}
+.dashboard-card h2, .dashboard-card h3 { margin-top: 0; }
+.repayment-ring {
+  width: min(100%, 13rem);
+  aspect-ratio: 1;
+  margin: 1rem auto;
+  padding: .9rem;
+  display: grid;
+  border-radius: 50%;
+  background: conic-gradient(#b42335 0 var(--repayment-fill), #d6e2f4 var(--repayment-fill) 100%);
+}
+.repayment-ring-label {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: .5rem;
+  border-radius: 50%;
+  background: #fff;
+  text-align: center;
+}
+.repayment-ring-label strong { font-size: 2rem; }
+.dashboard-amounts { margin: 0; }
+.dashboard-amounts div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: .25rem .75rem;
+  padding-block: .25rem;
+}
+.dashboard-amounts dd {
+  margin: 0;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.active-loans {
+  display: grid;
+  gap: .75rem;
+  padding: 0;
+  list-style: none;
 }
