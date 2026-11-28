@@ -1,0 +1,20 @@
+[
+  {
+    "legal_name": "บริษัท โลตัส แคปปิตอล จำกัด",
+    "aliases": ["โลตัส แคปปิตอล"],
+    "licence_category": "pico_finance",
+    "licence_number": "31/2560",
+    "province": "กรุงเทพมหานคร",
+    "source_url": "https://www.1359.go.th/picodoc/pico_public/",
+    "checked_on": "2026-11-28"
+  },
+  {
+    "legal_name": "บริษัท บี อินสไปร์ด จำกัด",
+    "aliases": ["บี อินสไปร์ด"],
+    "licence_category": "pico_finance",
+    "licence_number": "4/2560",
+    "province": "กรุงเทพมหานคร",
+    "source_url": "https://www.1359.go.th/picodoc/pico_public/",
+    "checked_on": "2026-11-28"
+  }
+]
