@@ -1,0 +1,1 @@
+"""Loan Checker backend package."""
