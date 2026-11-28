@@ -33,3 +33,24 @@ def review_reasons(
         "th": "การสแกนนี้ยังไม่ได้ยืนยันข้อมูลผู้ให้กู้หรือประเมินว่ายอดชำระเหมาะกับรายได้และค่าใช้จ่ายของคุณหรือไม่",
     })
     return reasons
+
+
+def assess_demo_risk(result: LoanCalculationResult, *, no_late_fee: bool):
+    """Screen disclosed terms using demo thresholds, independent of licensing."""
+    rate = result.effective_annual_rate_percent
+    if result.calculation_status != "complete" or rate is None:
+        return "amber", True, []
+    if rate >= 100:
+        return "red", False, [{
+            "en": "The effective annual rate is at least 100%, indicating very high borrowing cost under the demo rules.",
+            "th": "อัตราดอกเบี้ยที่แท้จริงต่อปีตั้งแต่ 100% ขึ้นไป จัดเป็นต้นทุนสูงมากตามเกณฑ์สาธิต",
+        }]
+    if 0 <= rate <= 25 and result.total_fees_baht == 0 and no_late_fee:
+        return "green", False, [{
+            "en": "The effective annual rate is at most 25%, with no calculated fees and an explicit statement of no late fee.",
+            "th": "อัตราดอกเบี้ยที่แท้จริงต่อปีไม่เกิน 25% ไม่มีค่าธรรมเนียมที่คำนวณได้ และเอกสารระบุว่าไม่มีค่าปรับล่าช้า",
+        }]
+    return "amber", False, [{
+        "en": "Review the annualized cost and fees before borrowing. The offer does not meet the lower-risk demo criteria.",
+        "th": "ตรวจสอบต้นทุนต่อปีและค่าธรรมเนียมก่อนกู้ ข้อเสนอนี้ยังไม่เข้าเกณฑ์ความเสี่ยงต่ำของระบบสาธิต",
+    }]

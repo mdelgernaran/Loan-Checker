@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import re
 import sys
+import unicodedata
 import zipfile
 from datetime import date
 from pathlib import Path
@@ -104,34 +105,128 @@ def extract_contract_image(path: str | Path) -> dict[str, Any]:
     """Read a loan photo and extract terms that are visible in its OCR text."""
     from backend.ocr import read_image_text
 
-    return parse_contract_image_text(read_image_text(path, config="--psm 6"))
+    best = None
+    for enhance in (False, True):
+        text = read_image_text(path, config="--psm 6", enhance=enhance)
+        try:
+            terms = parse_contract_image_text(text)
+        except ValueError:
+            continue
+        if terms.get("relative_daily_loan") or terms.get("relative_monthly_loan"):
+            return terms
+        if best is None or terms.get("stated_repayment_baht") is not None:
+            best = terms
+    if best is not None:
+        return best
+    return parse_contract_image_text(read_image_text(path, config="--psm 11", enhance=True))
 
 
 def parse_contract_image_text(text: str) -> dict[str, Any]:
+    text = unicodedata.normalize("NFC", text).translate(
+        str.maketrans("๐๑๒๓๔๕๖๗๘๙０１２３４５６７８９，．", "01234567890123456789,.")
+    )
+    text = re.sub(r"(?<=[\u0e01-\u0e3a\u0e40-\u0e4e])[^\S\n]+(?=[\u0e01-\u0e3a\u0e40-\u0e4e])", "", text)
+    text = re.sub(r"(?<=\d)[ \t]*([,.])[ \t]*(?=\d)", r"\1", text)
     blocks = [line.strip() for line in text.splitlines() if line.strip()]
     extracted = _extract_blocks(blocks)
-    text = "\n".join(blocks)
-    amount = r"(\d+(?:,\d{3})*(?:\.\d{1,2})?)(?![\d,.])"
-    currency = r"(?:THB|฿|บาท)"
+    amount = r"([0-9]+(?:,[0-9]{3})*(?:\.[0-9]{1,2})?)"
+    currency = r"(?:THB|baht|฿|บาท)"
     labels = (
-        ("amount_received_baht", r"principal received|net amount received|ยอดเงินที่ได้รับจริง"),
-        ("stated_repayment_baht", r"total due at maturity|total repayment(?: amount)?|ยอดชำระคืนทั้งหมด|ยอดชำระรวม"),
+        ("principal_baht", r"principal(?: amount)?|loan amount|เงินต้น(?:จำนวน)?|ยอดเงินกู้|จำนวนเงินกู้"),
+        ("amount_received_baht", r"principal received|net amount received|ยอดเงินที่ได้รับจริง|จำนวนเงินที่ผู้กู้ได้รับจริง"),
+        ("stated_repayment_baht", r"total due at maturity|total repayment(?: amount)?|total amount (?:due|repayable)|ยอดชำระคืนทั้งหมด|ยอดชำระรวม|ยอดชำระทั้งหมด"),
     )
+    normalized_text = "\n".join(blocks)
     for field, label in labels:
-        # Require an explicit currency marker and an unambiguous amount on the label's line.
-        prefix = rf"^(?:{label})[ \t]*[:：]?[ \t]*"
-        match = re.search(
-            rf"{prefix}(?:{currency}[ \t]*{amount}|{amount}[ \t]*{currency})[ \t]*$",
-            text,
+        # Keep monetary values tied to explicit labels, including a value directly below a label.
+        horizontal_space = r"[^\S\n]"
+        prefix = rf"^(?:{label})(?:{horizontal_space}*\({currency}\))?{horizontal_space}*[:：|]?{horizontal_space}*"
+        # Tesseract can read THB as THE. Accept that token only between a known label
+        # and a standalone amount on the same line.
+        value = rf"(?:{currency}{horizontal_space}*{amount}|{amount}(?:{horizontal_space}*{currency})?)"
+        ocr_currency = rf"THE{horizontal_space}+{amount}"
+        matches = re.finditer(
+            rf"{prefix}(?:(?:\n{horizontal_space}*)?{value}|{ocr_currency}){horizontal_space}*$",
+            normalized_text,
             re.IGNORECASE | re.MULTILINE,
         )
-        if match:
-            extracted[field] = _number(match.group(1) or match.group(2))
+        amounts = {_number(next(group for group in match.groups() if group is not None)) for match in matches}
+        if field == "amount_received_baht":
+            prose_amounts = re.finditer(
+                rf"(?:(?:the[ \t]+)?borrower[ \t]+receives[ \t]+(?:the full[ \t]+)?|amount credited to the borrower is[ \t]+|ผู้กู้ได้รับเงิน[ \t]*)"
+                rf"(?:{currency}[ \t]*{amount}(?![\d,.])|{amount}[ \t]*{currency})",
+                normalized_text,
+                re.IGNORECASE,
+            )
+            amounts.update(_number(match.group(1) or match.group(2)) for match in prose_amounts)
+        if len(amounts) == 1 and extracted.get(field) is None:
+            extracted[field] = amounts.pop()
+    # Preserve relative timing only when the clauses establish a complete on-time cash flow.
+    disbursed = re.search(
+        rf"borrower receives {amount} baht on day 0\.\s+No amount is withheld\.",
+        normalized_text, re.IGNORECASE,
+    )
+    daily_rate = re.search(
+        rf"Interest is {amount} baht per {amount} baht borrowed per day,\s+"
+        r"calculated on the original principal without\s+compounding\.",
+        normalized_text, re.IGNORECASE,
+    )
+    repayment = re.search(
+        r"repays all principal and ([1-9][0-9]{0,3}) days of interest in one payment on day \1\."
+        r"\s+There are no\s+interim payments or processing fees\.",
+        normalized_text, re.IGNORECASE,
+    )
+    if (disbursed and daily_rate and repayment
+            and _number(disbursed[1]) == extracted["amount_received_baht"]
+            and extracted["principal_baht"] in (None, extracted["amount_received_baht"])
+            and not extracted["repayment_schedule"] and not extracted["fees"]["upfront_deductions_baht"]
+            and _number(disbursed[1]) > 0 and _number(daily_rate[2]) > 0):
+        extracted["relative_daily_loan"] = {
+            "days": int(repayment[1]),
+            "charge_baht": daily_rate[1].replace(",", ""),
+            "per_principal_baht": daily_rate[2].replace(",", ""),
+        }
+    prose = " ".join(normalized_text.lower().split())
+    monthly = _monthly_cash_flow(prose, amount)
+    received = extracted["amount_received_baht"]
+    if (monthly and received and received > 0
+            and extracted["principal_baht"] in (None, received)
+            and not extracted["repayment_schedule"] and not extracted["fees"]["upfront_deductions_baht"]):
+        extracted["relative_monthly_loan"] = monthly
+    extracted["no_late_fee_disclosed"] = bool(re.search(r"\bno late fee\b", prose))
     if not any(extracted.get(field) is not None for field in (
         "principal_baht", "amount_received_baht", "stated_repayment_baht", "total_repayment_baht",
     )):
         raise ValueError("No recognizable loan amounts were found")
     return extracted
+
+
+def _monthly_cash_flow(text: str, amount: str) -> dict[str, Any] | None:
+    months = r"([1-9][0-9]?|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)"
+    words = "one two three four five six seven eight nine ten eleven twelve".split()
+
+    def month_count(value: str) -> int:
+        return int(value) if value.isdigit() else words.index(value) + 1
+
+    lump_sum = re.search(
+        rf"a single payment is due (?:exactly )?{months} months? after disbursement",
+        text,
+    )
+    interest = re.search(rf"{months}[- ]month interest charge is {amount} baht", text)
+    fee = re.search(rf"{amount} baht service fee is payable with the final payment", text)
+    if (lump_sum and interest and fee and month_count(lump_sum[1]) == month_count(interest[1])
+            and "no fee is deducted at disbursement" in text):
+        return {"months": month_count(lump_sum[1]), "interest": interest[2], "fee": fee[1]}
+
+    instalments = re.search(
+        rf"\b{months} monthly payments of {amount} baht are due,? "
+        r"beginning one month after disbursement",
+        text,
+    )
+    if (instalments and "payment includes principal and interest" in text
+            and "no upfront or service fees" in text):
+        return {"months": month_count(instalments[1]), "instalment": instalments[2]}
+    return None
 
 
 def _extract_blocks(blocks: list[str]) -> dict[str, Any]:

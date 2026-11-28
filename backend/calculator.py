@@ -419,12 +419,16 @@ def calculate_effective_annual_rate(
     if any(when < received_date for when, _ in flows):
         raise CalculationIssue("A cash flow precedes the money received date.")
 
+    return _annual_rate([(Decimal((when - received_date).days) / YEAR_DAYS, amount)
+                         for when, amount in flows])
+
+
+def _annual_rate(flows: list[tuple[Decimal, Decimal]]) -> Decimal:
     def npv(rate: Decimal) -> Decimal:
         result = ZERO
         with localcontext() as context:
             context.prec = 32
-            for when, amount in flows:
-                years = Decimal((when - received_date).days) / YEAR_DAYS
+            for years, amount in flows:
                 try:
                     discount = context.power(ONE + rate, years)
                 except (InvalidOperation, OverflowError) as exc:
@@ -451,6 +455,41 @@ def calculate_effective_annual_rate(
         else:
             low, low_value = midpoint, mid_value
     return (((low + high) / Decimal(2)) * HUNDRED).quantize(Decimal("0.000001"))
+
+
+def calculate_monthly_offer(principal: Decimal, terms: dict) -> LoanCalculationResult:
+    """Calculate a disclosed monthly schedule using equal monthly periods."""
+    months = terms["months"]
+    fee = ZERO
+    if "instalment" in terms:
+        payment = Decimal(terms["instalment"].replace(",", ""))
+        payments = [(month, payment) for month in range(1, months + 1)]
+        interest = payment * months - principal
+    else:
+        interest = Decimal(terms["interest"].replace(",", ""))
+        fee = Decimal(terms["fee"].replace(",", ""))
+        payments = [(months, principal + interest + fee)]
+    if principal <= ZERO or interest < ZERO or any(payment <= ZERO for _, payment in payments):
+        raise ValueError("The monthly schedule conflicts with the disclosed principal.")
+
+    total = _money(sum(payment for _, payment in payments))
+    flows = [(ZERO, principal)] + [(Decimal(month) / 12, -payment) for month, payment in payments]
+    warnings = [
+        "Annualized using equal monthly periods because calendar payment dates were not supplied.",
+        "The calculation assumes on-time payment. Conditional late charges are excluded.",
+    ]
+    try:
+        rate = _annual_rate(flows)
+    except CalculationIssue as error:
+        rate = None
+        warnings.append(f"Effective annual rate: {error}")
+    return LoanCalculationResult(
+        gross_loan_amount_baht=principal, net_amount_received_baht=principal,
+        total_interest_baht=_money(interest), total_fees_baht=_money(fee),
+        total_penalties_baht=_money(ZERO), total_borrowing_cost_baht=_money(total - principal),
+        total_repayment_baht=total, effective_annual_rate_percent=rate,
+        verdict=None, warnings=warnings, calculation_status="complete" if rate is not None else "partial",
+    )
 
 
 def _cash_outflows(
@@ -553,7 +592,6 @@ def calculate_loan(loan: LoanInput) -> LoanCalculationResult:
     else:
         # Risk thresholds belong to the separate configurable rules engine.
         verdict = None
-        warnings.append("Risk verdict not assessed: no configurable rules were supplied to calculator.py.")
 
     reasons = ["Calculated borrowing cost from extracted contract terms."] if borrowing_cost is not None else []
     return LoanCalculationResult(
