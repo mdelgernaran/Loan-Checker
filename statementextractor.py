@@ -13,6 +13,8 @@ from datetime import date
 from pathlib import Path
 from typing import Any
 
+from backend.ocr import read_image_text
+
 AMOUNT_RE = re.compile(
     r"(?P<sign>[+-])?\s*(?:฿|THB|บาท)?\s*"
     r"(?P<amount>\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?|\d+\.\d{1,2})\b",
@@ -110,19 +112,7 @@ def extract_statement(image_path: str | Path, *, ocr_text: str | None = None) ->
     packages. Tesseract itself must also be installed on the computer.
     """
     if ocr_text is None:
-        try:
-            import pytesseract
-            from PIL import Image
-        except ImportError as error:
-            raise RuntimeError("Install Pillow and pytesseract to read screenshots") from error
-        try:
-            image = Image.open(image_path)
-            try:
-                ocr_text = pytesseract.image_to_string(image, lang="eng+tha")
-            except pytesseract.TesseractError:
-                ocr_text = pytesseract.image_to_string(image, lang="eng")
-        except OSError as error:
-            raise ValueError(f"Could not read statement image: {error}") from error
+        ocr_text = read_image_text(image_path)
 
     result = parse_statement_text(ocr_text)
     result["source_file"] = str(image_path)

@@ -3,6 +3,7 @@ export type LocalizedText = string | { en: string; th?: string };
 export type Analysis = {
   total_repayment_baht: number | null;
   scheduled_repayment_baht?: number | null;
+  stated_repayment_baht?: number | null;
   effective_annual_rate_percent: number | null;
   verdict: 'red' | 'amber' | 'green' | null;
   warnings?: LocalizedText[];
@@ -28,6 +29,7 @@ async function requestAnalysis(url: string, init?: RequestInit): Promise<Analysi
   return {
     total_repayment_baht: decimal(data.total_repayment_baht),
     scheduled_repayment_baht: decimal(data.scheduled_repayment_baht ?? null),
+    stated_repayment_baht: decimal(data.stated_repayment_baht ?? null),
     effective_annual_rate_percent: decimal(data.effective_annual_rate_percent),
     verdict: data.verdict,
     reasons: data.reasons,

@@ -14,7 +14,7 @@ export default function StatementsPage() {
   const { setStatement } = useProfile();
   const [file, setFile] = useState<File>();
   const [preview, setPreview] = useState<SavedStatement>();
-  const [status, setStatus] = useState<'loading' | 'unavailable' | 'error' | 'statementSaved'>();
+  const [status, setStatus] = useState<'loading' | 'statementUnavailable' | 'statementUnsupported' | 'statementUnreadable' | 'error' | 'statementSaved'>();
   const camera = useRef<HTMLInputElement>(null);
   const upload = useRef<HTMLInputElement>(null);
   const loading = status === 'loading';
@@ -38,7 +38,21 @@ export default function StatementsPage() {
       setPreview({ details: await analyzeBankStatement(file), sample: false });
       setStatus(undefined);
     } catch (error) {
-      setStatus(error instanceof ApiError && [404, 405].includes(error.status) ? 'unavailable' : 'error');
+      if (error instanceof ApiError) {
+        if (error.status === 400) {
+          setStatus('statementUnsupported');
+          return;
+        }
+        if (error.status === 422) {
+          setStatus('statementUnreadable');
+          return;
+        }
+        if ([404, 405].includes(error.status) || error.status >= 500) {
+          setStatus('statementUnavailable');
+          return;
+        }
+      }
+      setStatus('error');
     }
   }
 
@@ -62,7 +76,7 @@ export default function StatementsPage() {
           setStatus(undefined);
         }}>{copy.sample}</button>
       </form>
-      {status && <p role="status">{status === 'unavailable' ? copy.statementUnavailable : copy[status]}</p>}
+      {status && <p role="status">{copy[status]}</p>}
       {status === 'statementSaved' && <Link href="/profile">{copy.profile}</Link>}
       {preview && (
         <section className="dashboard-card statement-preview" aria-labelledby="statement-review">

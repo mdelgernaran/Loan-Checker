@@ -97,7 +97,44 @@ def _schedule(blocks: list[str]) -> list[dict[str, Any]]:
 
 def extract_contract(path: str | Path) -> dict[str, Any]:
     """Extract a generalized loan JSON object from a DOCX contract."""
-    blocks = _docx_blocks(path)
+    return _extract_blocks(_docx_blocks(path))
+
+
+def extract_contract_image(path: str | Path) -> dict[str, Any]:
+    """Read a loan photo and extract terms that are visible in its OCR text."""
+    from backend.ocr import read_image_text
+
+    return parse_contract_image_text(read_image_text(path, config="--psm 6"))
+
+
+def parse_contract_image_text(text: str) -> dict[str, Any]:
+    blocks = [line.strip() for line in text.splitlines() if line.strip()]
+    extracted = _extract_blocks(blocks)
+    text = "\n".join(blocks)
+    amount = r"(\d+(?:,\d{3})*(?:\.\d{1,2})?)(?![\d,.])"
+    currency = r"(?:THB|฿|บาท)"
+    labels = (
+        ("amount_received_baht", r"principal received|net amount received|ยอดเงินที่ได้รับจริง"),
+        ("stated_repayment_baht", r"total due at maturity|total repayment(?: amount)?|ยอดชำระคืนทั้งหมด|ยอดชำระรวม"),
+    )
+    for field, label in labels:
+        # Require an explicit currency marker and an unambiguous amount on the label's line.
+        prefix = rf"^(?:{label})[ \t]*[:：]?[ \t]*"
+        match = re.search(
+            rf"{prefix}(?:{currency}[ \t]*{amount}|{amount}[ \t]*{currency})[ \t]*$",
+            text,
+            re.IGNORECASE | re.MULTILINE,
+        )
+        if match:
+            extracted[field] = _number(match.group(1) or match.group(2))
+    if not any(extracted.get(field) is not None for field in (
+        "principal_baht", "amount_received_baht", "stated_repayment_baht", "total_repayment_baht",
+    )):
+        raise ValueError("No recognizable loan amounts were found")
+    return extracted
+
+
+def _extract_blocks(blocks: list[str]) -> dict[str, Any]:
     text = "\n".join(blocks)
 
     lender = _match(text, [

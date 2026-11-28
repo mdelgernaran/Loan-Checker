@@ -15,11 +15,16 @@ export default function LoanResults({ result, language }: { result: Analysis; la
   const options = result.safer_options ?? [];
   const warnings = result.warnings ?? [];
   const notes = result.verdict ? warnings : [...reasons, ...warnings];
-  const total = result.total_repayment_baht ?? result.scheduled_repayment_baht ?? null;
+  const total = result.total_repayment_baht ?? result.scheduled_repayment_baht ?? result.stated_repayment_baht ?? null;
+  let totalLabel = copy.total;
+  if (result.total_repayment_baht === null) {
+    if (result.scheduled_repayment_baht != null) totalLabel = copy.scheduledRepayment;
+    else if (result.stated_repayment_baht != null) totalLabel = copy.statedRepayment;
+  }
 
   return (
     <section id="results" aria-labelledby="results-heading">
-      <h2 id="results-heading">{result.total_repayment_baht === null && total !== null ? copy.scheduledRepayment : copy.total}</h2>
+      <h2 id="results-heading">{totalLabel}</h2>
       <p id="total">{total === null ? copy.notAvailable : currency.format(total)}</p>
       {result.verdict ? (
         <section className="verdict-card" data-level={result.verdict} aria-labelledby="verdict">
